@@ -1218,9 +1218,15 @@ const colOf = p => p.split('/').slice(0,-1).join('/');
 function toast(msg){ window.dispatchEvent(new CustomEvent('fb-toast', { detail: msg })); }
 function dbErr(e){ console.error(e); toast('Konnte nicht speichern. Bitte Internet prüfen und nochmal versuchen.'); }
 async function loadAll(){
-  const { data, error } = await sb.from('docs').select('path,data').eq('family_id', FID);
-  if (error) throw error;
-  const d = {}; (data || []).forEach(r => (d[r.path] = r.data)); mem.docs = d; memNotify();
+  /* Seitenweise laden: Supabase liefert pro Abfrage höchstens 1000 Zeilen */
+  const d = {}; const N = 1000;
+  for (let from = 0; ; from += N) {
+    const { data, error } = await sb.from('docs').select('path,data').eq('family_id', FID).order('path').range(from, from + N - 1);
+    if (error) throw error;
+    (data || []).forEach(r => (d[r.path] = r.data));
+    if (!data || data.length < N) break;
+  }
+  mem.docs = d; memNotify();
 }
 let channel = null;
 async function startSync(){
@@ -3989,7 +3995,7 @@ const tpBox = document.createElement('div'); document.body.appendChild(tpBox); r
 const taskBox = document.createElement('div'); document.body.appendChild(taskBox); render(html`<${TaskHost} />`, taskBox);
 const pinBox = document.createElement('div'); document.body.appendChild(pinBox); render(html`<${PinHost} />`, pinBox);
 /* Automatisch aktualisieren: alle 10 Minuten nachsehen, ob eine neue Version online ist */
-const APP_VER = '91';
+const APP_VER = '92';
 function UpdateBar(){
   const [nv, setNv] = useState(null);
   useEffect(() => { const chk = async () => { try { const t = await fetch('/index.html?u=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
