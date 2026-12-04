@@ -114,6 +114,11 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .seg button{display:flex;align-items:center;gap:8px;border:none;border-radius:999px;padding:8px 18px;min-height:44px;font-size:16px;font-weight:800;background:transparent;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
 .field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:800;color:var(--muted);min-width:0}
+.pwbox{position:relative;display:block;width:100%}
+.field .pwbox input{padding-right:54px}
+.pwbox .eye{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
+.pwbox .eye:hover,.pwbox .eye[aria-pressed="true"]{color:var(--fg)}
+.pwbox .eye:focus-visible{outline:3px solid var(--line);outline-offset:-2px}
 .field input,.field select,.input{height:48px;border:2px solid var(--line);border-radius:14px;padding:0 14px;font-size:16px;font-weight:700;color:var(--fg);background:var(--surface);box-sizing:border-box;width:100%;min-width:0}
 .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;box-sizing:border-box}
 .avatar-btn{width:52px;height:52px;font-size:19px;border:3px solid transparent;padding:0}
@@ -1034,6 +1039,8 @@ function toggleBusSkip(ds, kids, on){ const k = 'busskip/' + ds; const o = Objec
 
 /* ---------- Icons ---------- */
 const IC = {
+  eye:'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+  eyeoff:'M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a16.5 16.5 0 0 1-3 3.6M6.6 7.4C4 9.1 2.5 12 2.5 12S6 18 12 18c1.6 0 3-.4 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2',
   shirt:'M8 3L3 6l2 4 3-1v12h8V9l3 1 2-4-5-3a4 4 0 0 1-8 0z',
   tooth:'M7 3C5 3 3 5 3 8c0 4 2 5 2.5 9 .3 2 1.5 4 2.5 4s1.5-3 2-5c.5-2 1.5-2 2 0 .5 2 1 5 2 5s2.2-2 2.5-4c.5-4 2.5-5 2.5-9 0-3-2-5-4-5-2 0-3 1-5 1S9 3 7 3z',
   bed:'M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5M7 10.5h.01',
@@ -1076,6 +1083,14 @@ const IC = {
 const TASK_ICONS = ['shirt','tooth','bed','bowl','shoe','bag','lunch','dish','bin','car','book','basket','fork','pencil','drop','moon','blocks','paw','music','star'];
 function Icon({ n, size = 24, color = 'currentColor', sw = 2, fill = 'none' }){
   return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill=${fill} stroke=${color} stroke-width=${sw} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${IC[n] || IC.star}></path></svg>`;
+}
+/* Passwortfeld mit Auge: zeigt das eingegebene Passwort auf Wunsch im Klartext an */
+function PwInput({ id, autocomplete, value, onInput, onKeyDown }){
+  const [show, setShow] = useState(false);
+  return html`<div class="pwbox"><input id=${id} type=${show ? 'text' : 'password'} autocomplete=${autocomplete} autocapitalize="off" autocorrect="off" spellcheck="false"
+      value=${value} onInput=${onInput} onKeyDown=${onKeyDown} />
+    <button type="button" class="eye" aria-label=${show ? 'Passwort verbergen' : 'Passwort anzeigen'} aria-pressed=${show}
+      onMouseDown=${e => e.preventDefault()} onClick=${() => setShow(v => !v)}><${Icon} n=${show ? 'eyeoff' : 'eye'} size=${24} /></button></div>`;
 }
 const Star = ({ size = 18 }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="var(--star)" stroke="var(--star-line)" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d=${IC.star}></path></svg>`;
 
@@ -3368,8 +3383,8 @@ function Login({ onDone, onDemo, recovery }){
         : html`<h2 style="font-size:20px">${T[0]}</h2>`}
       <div class="sub" style="font-size:15px">${T[1]}</div>
       ${mode !== 'newpw' ? html`<label class="field">E-Mail<input id="login-mail" type="email" autocomplete="username" value=${email} onInput=${e => setEmail(e.target.value)} /></label>` : null}
-      ${mode !== 'reset' ? html`<label class="field">${mode === 'login' ? 'Passwort' : 'Passwort (mindestens 8 Zeichen)'}<input id="login-pw" type="password" autocomplete=${mode === 'login' ? 'current-password' : 'new-password'} value=${pw} onInput=${e => setPw(e.target.value)} /></label>` : null}
-      ${mode === 'signup' || mode === 'newpw' ? html`<label class="field">Passwort wiederholen<input id="login-pw2" type="password" autocomplete="new-password" value=${pw2} onInput=${e => setPw2(e.target.value)} /></label>` : null}
+      ${mode !== 'reset' ? html`<label class="field">${mode === 'login' ? 'Passwort' : 'Passwort (mindestens 8 Zeichen)'}<${PwInput} id="login-pw" autocomplete=${mode === 'login' ? 'current-password' : 'new-password'} value=${pw} onInput=${e => setPw(e.target.value)} /></label>` : null}
+      ${mode === 'signup' || mode === 'newpw' ? html`<label class="field">Passwort wiederholen<${PwInput} id="login-pw2" autocomplete="new-password" value=${pw2} onInput=${e => setPw2(e.target.value)} /></label>` : null}
       ${needCap ? html`<${Captcha} onToken=${setCtok} rk=${crk + ':' + mode} />` : null}
       ${err ? html`<div class="hint warn" role="alert">${err}</div>` : null}
       ${info ? html`<div class="hint" role="status">${info}</div>` : null}
@@ -3378,7 +3393,7 @@ function Login({ onDone, onDemo, recovery }){
       ${mode === 'reset' ? html`<button type="button" class="btn ghost" style="border:0;min-height:40px" onClick=${() => sw('login')}>Zurück zum Anmelden</button>` : null}
       ${mode === 'login' || mode === 'signup' ? html`<div style="border-top:2px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px">
         ${showDemo ? html`<div class="sub" style="font-size:14px">Der Demo-Zugang zeigt das Board mit Beispieldaten. Man kann sich alles ansehen, aber nichts abhaken oder eintragen.</div>
-          <label class="field">Gast-Passwort<input id="demo-pw" type="password" autocomplete="off" value=${dpw} onInput=${e => setDpw(e.target.value)}
+          <label class="field">Gast-Passwort<${PwInput} id="demo-pw" autocomplete="off" value=${dpw} onInput=${e => setDpw(e.target.value)}
             onKeyDown=${e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); goDemo(); } }} /></label>
           ${derr ? html`<div class="hint warn" role="alert">${derr}</div>` : null}
           <button type="button" class="btn soft" onClick=${goDemo}>Demo ansehen</button>`
