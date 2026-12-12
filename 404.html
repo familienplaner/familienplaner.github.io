@@ -535,6 +535,7 @@ button.lbs[aria-expanded="true"] .chev{transform:rotate(-90deg)}
 .cell.ghost .gs{font-size:11px;font-weight:600;line-height:1.1}
 .cell.ghost.pastcell{opacity:.35}
 .tt .tm.ghosttm{opacity:.6}
+.profedit{position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:var(--accent,#4f6bed);color:#fff;display:grid;place-items:center;border:2px solid var(--surface)}
 .simbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:700;display:flex;align-items:center;gap:10px;flex-wrap:nowrap;white-space:nowrap;justify-content:center;max-width:calc(100vw - 24px);padding:8px 10px 8px 16px;border-radius:999px;background:#7c3aed;color:#fff;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .simbar .btn{background:#fff;color:#4c1d95;min-height:34px}
 /* Zeitspalte bleibt beim seitlichen Wischen stehen */
@@ -1806,7 +1807,7 @@ function PinHost(){
   return html`<${PinPad} key=${Date.now()} ...${q} onDone=${v => { setQ(null); q.res(v); }} />`;
 }
 function Profile({ id, onClose }){
-  const pins = useDoc('config/pins');
+  const pins = useDoc('config/pins'); const [ed, setEd] = useState(false);
   const me = (pins || {})[id] || {};
   const m = byId[id];
   const setNew = async (kind, label) => {
@@ -1820,13 +1821,16 @@ function Profile({ id, onClose }){
     const P = Object.assign({}, pinsDoc()); P[id] = Object.assign({}, P[id] || {}, { all: v }); S.set('config/pins', P); };
   const remove = async () => { if (!(await needPin(id, 'PIN entfernen', true))) return;
     const P = Object.assign({}, pinsDoc()); P[id] = Object.assign({}, P[id] || {}); delete P[id].pin; P[id].all = false; S.set('config/pins', P); toast('PIN entfernt'); };
+  /* Tipp auf Bild oder Namen: Person bearbeiten (Name, Farbe, Kürzel …) – wie unter „Familie verwalten“, also ggf. mit Super-PIN */
+  if (ed) { const L = memberList(); const mm = L.find(x => x.id === id); if (mm) return html`<${MemberForm} m=${mm} list=${L} onDone=${() => setEd(false)} />`; }
+  const editMe = () => openAdmin(() => setEd(true));
   return html`<${Sheet} title=${'Profil von ' + m.name} onClose=${onClose}>
     <div class="card" style="background:var(--surface-2);flex-direction:row;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
       <div><b style="font-size:16px">Dieses Gerät gehört ${m.name}</b><div class="sub" style="font-size:13px">Dann ist ${m.name} z. B. in der Einkaufsliste und Wunschbox schon vorausgewählt.</div></div>
       ${getMe() === id ? html`<button type="button" class="btn small ghost" onClick=${() => { setMe(null); toast('Gerät ist keiner Person mehr zugeordnet'); onClose(); }}>Zuordnung aufheben</button>`
         : html`<button type="button" class="btn small" onClick=${() => { setMe(id); toast('Dieses Gerät gehört jetzt ' + m.name); onClose(); }}>Ja, das bin ich</button>`}
     </div>
-    <div class="row"><${Avatar} id=${id} size=${60} ring=${true} /><div><h2 style="font-size:22px">${m.name}</h2><div class="sub" style="font-size:14px">${me.pin ? 'PIN ist festgelegt' : 'Noch keine PIN'}${me.sup ? ' · Super-PIN festgelegt' : ''}</div></div></div>
+    <div class="row"><button type="button" class="avatar-tap" style="position:relative" aria-label=${m.name + ' bearbeiten'} onClick=${editMe}><${Avatar} id=${id} size=${60} ring=${true} /><span class="profedit" aria-hidden="true"><${Icon} n="edit" size=${14} /></span></button><div><button type="button" class="linkbtn" style="display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer" onClick=${editMe}><h2 style="font-size:22px">${m.name}</h2><${Icon} n="edit" size=${18} /></button><div class="sub" style="font-size:14px">${me.pin ? 'PIN ist festgelegt' : 'Noch keine PIN'}${me.sup ? ' · Super-PIN festgelegt' : ''}</div></div></div>
     <div class="card" style="background:var(--surface-2)">
       <h3 style="font-size:17px;display:flex;align-items:center;gap:8px"><${Icon} n="lock" size=${20} />PIN</h3>
       <div class="sub" style="font-size:14px">Mit der PIN bestätigt ${m.name} eigene Aufgaben. Aufgaben mit Schloss kann dann niemand anderes abhaken, verschieben oder wegnehmen.</div>
@@ -4010,7 +4014,7 @@ const tpBox = document.createElement('div'); document.body.appendChild(tpBox); r
 const taskBox = document.createElement('div'); document.body.appendChild(taskBox); render(html`<${TaskHost} />`, taskBox);
 const pinBox = document.createElement('div'); document.body.appendChild(pinBox); render(html`<${PinHost} />`, pinBox);
 /* Automatisch aktualisieren: alle 10 Minuten nachsehen, ob eine neue Version online ist */
-const APP_VER = '92';
+const APP_VER = '93';
 function UpdateBar(){
   const [nv, setNv] = useState(null);
   useEffect(() => { const chk = async () => { try { const t = await fetch('/index.html?u=' + Date.now(), { cache: 'no-store' }).then(r => r.text());
